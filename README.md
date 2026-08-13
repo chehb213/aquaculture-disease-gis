@@ -1,0 +1,152 @@
+# Aquaculture Disease-Risk Mapping (GIS + Network Epidemiology)
+
+A small, self-contained project applying spatial informatics (GIS-style
+multi-criteria risk mapping) and network epidemiology to bacterial disease
+risk in aquaculture — a step from wet-lab, single-farm disease-resistance
+research toward region-scale spatial risk assessment.
+
+## Motivation
+
+The underlying research background here is aquatic animal disease research
+on motile *Aeromonas* infection in freshwater carp species, which
+established reference water-quality conditions for fish rearing
+(temperature 28-30 degC, pH 7.2-7.9, dissolved oxygen ~6.5 mg/L, ammonia
+nitrogen < 0.05 mg/L) and measured disease outcomes — mortality, immune
+response, antioxidant status — under a controlled, single-tank bacterial
+challenge.
+
+That work asks: *given these water conditions, how does one fish population
+respond to infection?* This project asks the geographically complementary
+question: *given a whole region of farms with varying water conditions and
+proximity to each other, where is disease risk concentrated, and how would
+an outbreak actually spread across the region once it starts?* The same
+biological knowledge (what stresses a fish, what favors the pathogen) is
+reused here as the input to a spatial/network model instead of a single
+tank experiment.
+
+## Two methods implemented
+
+Following a "static analysis, then dynamic simulation" structure, common in
+applied spatial-epidemiology work:
+
+1. **Static risk mapping — multi-criteria weighted overlay** (`risk_map.py`)
+   Each environmental raster layer (temperature, dissolved oxygen, pH,
+   ammonia, local farm density) is converted into a per-cell risk score
+   using a biologically-motivated transfer function — not simply "distance
+   from optimal" for every variable. For example, temperature risk
+   *increases with temperature* rather than only deviating from a target
+   band, because *A. hydrophila* is a warm-water pathogen and warmer water
+   directly favors bacterial proliferation, independent of fish husbandry
+   preferences. The five layers are then combined into one composite risk
+   raster via a weighted sum (an MCDA/AHP-style overlay), with configurable
+   weights.
+
+2. **Dynamic spread simulation — exact event-driven (Gillespie) SIR over a
+   farm network** (`network_model.py`)
+   Farms are nodes with Susceptible/Infected/Recovered counts. Transmission
+   between farms follows a gravity-model form: the rate from farm *i* to
+   farm *j* decays with the distance between them and scales with both
+   farms' local environmental risk scores. The waiting time to the *next*
+   event (anywhere in the network) is drawn exactly from an exponential
+   distribution with rate equal to the sum of all current event rates —
+   the same exact, no-discretization-error Gillespie algorithm used in
+   stochastic chemical/epidemic kinetics, here applied to farm-to-farm
+   epidemic spread instead of a chemical reaction network.
+
+## Why not just report a risk score and stop there
+
+A static risk map alone doesn't tell you whether a high-risk farm being hit
+will stay contained or cascade regionally — that depends on network
+structure (which farms are close enough to transmit) and on the
+transmission-vs-recovery balance, which is exactly what an epidemic
+threshold captures. The simulation makes this concrete: with the default
+parameters, transmission sits close to the regional epidemic threshold, so
+small changes in `--beta0` swing the outcome from a contained, single-farm
+event to a region-wide epidemic (try `--beta0 0.35` vs `--beta0 0.5` and
+compare the region-wide attack rate printed at the end of the run) —
+this threshold behavior, not just the peak risk score, is the information
+that should actually inform biosecurity and farm-siting decisions.
+
+## Synthetic data, by design
+
+No real GIS shapefiles or remote-sensing rasters are attached to this
+project. `environment.py` procedurally generates spatially-correlated
+raster layers (smoothed noise fields) and scatters synthetic farm locations
+with mild geographic clustering, so the full pipeline is runnable and
+testable with zero external data. To use real data instead, replace the
+arrays returned by `generate_region()` with real rasters (e.g. loaded via
+`rasterio`/`xarray` from satellite-derived sea-surface-temperature or water
+quality products) and real farm coordinates (e.g. loaded via `geopandas`
+from a farm registry shapefile) — nothing else in `risk_map.py` or
+`network_model.py` needs to change, since both operate on plain NumPy
+arrays.
+
+## Project structure
+
+```
+aquaculture-disease-gis/
+├── src/
+│   ├── environment.py      # Synthetic raster layers + farm locations
+│   ├── risk_map.py         # Per-layer risk scoring + weighted overlay
+│   ├── network_model.py    # Gravity-model gillespie SIR over farm network
+│   └── visualize.py        # Risk map, epidemic curves, farm network plots
+├── main.py                 # Runs the full pipeline end-to-end
+├── requirements.txt
+└── README.md
+```
+
+## Usage
+
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+This will:
+1. Generate a synthetic 30km x 30km region with 18 farms.
+2. Compute and save the composite disease-risk map (`outputs/risk_map.png`).
+3. Seed a stochastic outbreak at the single highest-risk farm and simulate
+   its spread across the farm network (`outputs/outbreak_curves.png`,
+   `outputs/farm_network.png`).
+4. Print the region-wide attack rate (fraction of all fish across all farms
+   ever infected).
+
+Key arguments:
+
+| Argument             | Meaning                                              | Default |
+|----------------------|-------------------------------------------------------|--------|
+| `--grid-size`        | Raster resolution (cells per side)                     | `60`   |
+| `--extent-km`        | Physical size of the region, km per side               | `30.0` |
+| `--n-farms`          | Number of farms scattered in the region                | `18`   |
+| `--beta0`            | Base transmission coefficient (gravity model)          | `0.40` |
+| `--gamma`            | Recovery rate (1/gamma = mean days infectious)          | `0.15` |
+| `--length-scale-km`  | Distance decay scale for inter-farm transmission        | `4.0`  |
+| `--t-max`            | Maximum simulated time, days                           | `60.0` |
+| `--farm-population`  | Fish stocked per farm                                  | `5000` |
+
+Try, for example:
+```bash
+python main.py --beta0 0.35   # transmission below threshold: outbreak stays contained
+python main.py --beta0 0.55   # transmission above threshold: regional epidemic
+python main.py --n-farms 30 --extent-km 50   # larger, sparser region
+```
+
+## Possible extensions (next steps)
+
+- **Real remote-sensing input** — replace synthetic temperature/water-
+  quality rasters with actual satellite-derived sea-surface-temperature or
+  chlorophyll products (e.g. via `rasterio`), and real farm registries
+  (via `geopandas`).
+- **Seasonal forcing** — vary the temperature raster over simulated time
+  to capture how warm-season windows raise regional outbreak risk, rather
+  than treating the environment as static during an outbreak.
+- **Intervention modeling** — add a "biosecurity" action (e.g. culling or
+  quarantining a farm once its infection count crosses a threshold) and
+  measure how much it reduces the region-wide attack rate.
+- **Calibrate against real case/outbreak data**, once available, to fit
+  `beta0`, `gamma`, and `length_scale_km` instead of using illustrative
+  defaults.
+
+## Author
+
+Independent project — contact details omitted.
