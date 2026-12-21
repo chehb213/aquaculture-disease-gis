@@ -5,12 +5,42 @@ multi-criteria risk mapping) and network epidemiology to bacterial disease
 risk in aquaculture — a step from wet-lab, single-farm disease-resistance
 research toward region-scale spatial risk assessment.
 
+## Author
+
+**Mohamed Semri** — Beni Mellal, Morocco
+Email: socrates.master.2222@gmail.com
+GitHub: [@chehb213](https://github.com/chehb213)
+
+Independent modelling project.
+
+## One-page summary
+
+[`portfolio.pdf`](portfolio.pdf) — composite risk map, farm network, and
+stochastic SIR trajectories on a single A4 page.
+
+Holding the network, recovery rate (`gamma = 0.15`) and seeded farm
+(Farm_15, risk score 0.450) fixed, and changing only the base transmission
+coefficient:
+
+| `beta0` | Region-wide attack rate | Events  | Outcome           |
+|---------|-------------------------|---------|-------------------|
+| 0.35    | 5.35%                   | 7,235   | contained         |
+| 0.55    | 78.57%                  | 135,985 | regional epidemic |
+
+A 1.6-fold change in `beta0` produces a ~15-fold change in attack rate.
+Single realisation per value; the environment and farm locations are
+synthetic and the parameters are illustrative, not calibrated against
+outbreak data.
+
+Default weights in the composite risk overlay: temperature 0.35,
+dissolved oxygen 0.25, pH 0.15, ammonia 0.15, farm density 0.10.
+
 ## Motivation
 
 The underlying research background here is aquatic animal disease research
 on motile *Aeromonas* infection in freshwater carp species, which
 established reference water-quality conditions for fish rearing
-(temperature 28-30 degC, pH 7.2-7.9, dissolved oxygen ~6.5 mg/L, ammonia
+(temperature 28–30 °C, pH 7.2–7.9, dissolved oxygen ~6.5 mg/L, ammonia
 nitrogen < 0.05 mg/L) and measured disease outcomes — mortality, immune
 response, antioxidant status — under a controlled, single-tank bacterial
 challenge.
@@ -26,8 +56,8 @@ tank experiment.
 
 ## Two methods implemented
 
-Following a "static analysis, then dynamic simulation" structure, common in
-applied spatial-epidemiology work:
+Following a "static analysis, then dynamic simulation" structure, common
+in applied spatial-epidemiology work:
 
 1. **Static risk mapping — multi-criteria weighted overlay** (`risk_map.py`)
    Each environmental raster layer (temperature, dissolved oxygen, pH,
@@ -62,10 +92,10 @@ transmission-vs-recovery balance, which is exactly what an epidemic
 threshold captures. The simulation makes this concrete: with the default
 parameters, transmission sits close to the regional epidemic threshold, so
 small changes in `--beta0` swing the outcome from a contained, single-farm
-event to a region-wide epidemic (try `--beta0 0.35` vs `--beta0 0.5` and
-compare the region-wide attack rate printed at the end of the run) —
-this threshold behavior, not just the peak risk score, is the information
-that should actually inform biosecurity and farm-siting decisions.
+event to a region-wide epidemic (try `--beta0 0.35` vs `--beta0 0.55` and
+compare the region-wide attack rate printed at the end of the run) — this
+threshold behavior, not just the peak risk score, is the information that
+should actually inform biosecurity and farm-siting decisions.
 
 ## Synthetic data, by design
 
@@ -88,22 +118,24 @@ aquaculture-disease-gis/
 ├── src/
 │   ├── environment.py      # Synthetic raster layers + farm locations
 │   ├── risk_map.py         # Per-layer risk scoring + weighted overlay
-│   ├── network_model.py    # Gravity-model gillespie SIR over farm network
+│   ├── network_model.py    # Gravity-model Gillespie SIR over farm network
 │   └── visualize.py        # Risk map, epidemic curves, farm network plots
 ├── main.py                 # Runs the full pipeline end-to-end
+├── portfolio.pdf           # One-page visual summary
 ├── requirements.txt
 └── README.md
 ```
 
 ## Usage
 
-```bash
+```
 pip install -r requirements.txt
 python main.py
 ```
 
 This will:
-1. Generate a synthetic 30km x 30km region with 18 farms.
+
+1. Generate a synthetic 30 km × 30 km region with 18 farms.
 2. Compute and save the composite disease-risk map (`outputs/risk_map.png`).
 3. Seed a stochastic outbreak at the single highest-risk farm and simulate
    its spread across the farm network (`outputs/outbreak_curves.png`,
@@ -113,19 +145,20 @@ This will:
 
 Key arguments:
 
-| Argument             | Meaning                                              | Default |
-|----------------------|-------------------------------------------------------|--------|
-| `--grid-size`        | Raster resolution (cells per side)                     | `60`   |
-| `--extent-km`        | Physical size of the region, km per side               | `30.0` |
-| `--n-farms`          | Number of farms scattered in the region                | `18`   |
-| `--beta0`            | Base transmission coefficient (gravity model)          | `0.40` |
-| `--gamma`            | Recovery rate (1/gamma = mean days infectious)          | `0.15` |
-| `--length-scale-km`  | Distance decay scale for inter-farm transmission        | `4.0`  |
-| `--t-max`            | Maximum simulated time, days                           | `60.0` |
-| `--farm-population`  | Fish stocked per farm                                  | `5000` |
+| Argument            | Meaning                                        | Default |
+|---------------------|------------------------------------------------|---------|
+| `--grid-size`       | Raster resolution (cells per side)             | `60`    |
+| `--extent-km`       | Physical size of the region, km per side       | `30.0`  |
+| `--n-farms`         | Number of farms scattered in the region        | `18`    |
+| `--beta0`           | Base transmission coefficient (gravity model)  | `0.40`  |
+| `--gamma`           | Recovery rate (1/gamma = mean days infectious) | `0.15`  |
+| `--length-scale-km` | Distance decay scale for inter-farm transmission | `4.0` |
+| `--t-max`           | Maximum simulated time, days                   | `60.0`  |
+| `--farm-population` | Fish stocked per farm                          | `5000`  |
 
 Try, for example:
-```bash
+
+```
 python main.py --beta0 0.35   # transmission below threshold: outbreak stays contained
 python main.py --beta0 0.55   # transmission above threshold: regional epidemic
 python main.py --n-farms 30 --extent-km 50   # larger, sparser region
@@ -133,20 +166,18 @@ python main.py --n-farms 30 --extent-km 50   # larger, sparser region
 
 ## Possible extensions (next steps)
 
-- **Real remote-sensing input** — replace synthetic temperature/water-
-  quality rasters with actual satellite-derived sea-surface-temperature or
+- **Real remote-sensing input** — replace synthetic temperature/water-quality
+  rasters with actual satellite-derived sea-surface-temperature or
   chlorophyll products (e.g. via `rasterio`), and real farm registries
   (via `geopandas`).
-- **Seasonal forcing** — vary the temperature raster over simulated time
-  to capture how warm-season windows raise regional outbreak risk, rather
-  than treating the environment as static during an outbreak.
+- **Seasonal forcing** — vary the temperature raster over simulated time to
+  capture how warm-season windows raise regional outbreak risk, rather than
+  treating the environment as static during an outbreak.
 - **Intervention modeling** — add a "biosecurity" action (e.g. culling or
   quarantining a farm once its infection count crosses a threshold) and
   measure how much it reduces the region-wide attack rate.
+- **Replicate ensembles** — run each parameter value many times and report
+  the distribution of attack rates rather than a single realisation.
 - **Calibrate against real case/outbreak data**, once available, to fit
   `beta0`, `gamma`, and `length_scale_km` instead of using illustrative
   defaults.
-
-## Author
-
-Independent project — contact details omitted.
