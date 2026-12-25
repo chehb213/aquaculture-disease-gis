@@ -22,15 +22,17 @@ Holding the network, recovery rate (`gamma = 0.15`) and seeded farm
 (Farm_15, risk score 0.450) fixed, and changing only the base transmission
 coefficient:
 
-| `beta0` | Region-wide attack rate | Events  | Outcome           |
-|---------|-------------------------|---------|-------------------|
-| 0.35    | 5.35%                   | 7,235   | contained         |
-| 0.55    | 78.57%                  | 135,985 | regional epidemic |
+| `beta0` | P(major outbreak) | Median final attack rate (major outbreaks) | Range (major outbreaks) |
+|---------|-------------------|--------------------------------------------|-------------------------|
+| 0.35    | 46%               | 65.2%                                      | 64.6–66.0%              |
+| 0.55    | 66%               | 80.7%                                      | 80.3–81.1%              |
 
-A 1.6-fold change in `beta0` produces a ~15-fold change in attack rate.
-Single realisation per value; the environment and farm locations are
-synthetic and the parameters are illustrative, not calibrated against
-outbreak data.
+100 runs per value (`replicate_analysis.py`), independent random seeds,
+`t_max = 1000` days, so that no run was still active at the end. A major
+outbreak is an attack rate above 10% (one farm holds 5.6% of all fish).
+Outcomes split between runs that stay at or below this threshold and large
+outbreaks. The environment and farm locations are synthetic and the
+parameters are illustrative, not calibrated against outbreak data.
 
 Default weights in the composite risk overlay: temperature 0.35,
 dissolved oxygen 0.25, pH 0.15, ammonia 0.15, farm density 0.10.
@@ -85,17 +87,19 @@ in applied spatial-epidemiology work:
 
 ## Why not just report a risk score and stop there
 
-A static risk map alone doesn't tell you whether a high-risk farm being hit
-will stay contained or cascade regionally — that depends on network
-structure (which farms are close enough to transmit) and on the
-transmission-vs-recovery balance, which is exactly what an epidemic
-threshold captures. The simulation makes this concrete: with the default
-parameters, transmission sits close to the regional epidemic threshold, so
-small changes in `--beta0` swing the outcome from a contained, single-farm
-event to a region-wide epidemic (try `--beta0 0.35` vs `--beta0 0.55` and
-compare the region-wide attack rate printed at the end of the run) — this
-threshold behavior, not just the peak risk score, is the information that
-should actually inform biosecurity and farm-siting decisions.
+A static risk map alone doesn't tell you whether an infection at a
+high-risk farm will die out or spread regionally. That depends on network
+structure (which farms are close enough to transmit), on the balance of
+transmission and recovery, and on chance. In the ensembles above, raising
+`beta0` from 0.35 to 0.55 increases both the probability of a major
+outbreak and its final size.
+
+## Replicate ensembles
+
+Because the simulation is stochastic, a single realisation can mislead.
+`replicate_analysis.py` runs the outbreak N times (default 100) for each
+parameter value and reports the probability of a major outbreak, the median
+and range conditional on it, and the statistics for all runs.
 
 ## Synthetic data, by design
 
@@ -121,6 +125,7 @@ aquaculture-disease-gis/
 │   ├── network_model.py    # Gravity-model Gillespie SIR over farm network
 │   └── visualize.py        # Risk map, epidemic curves, farm network plots
 ├── main.py                 # Runs the full pipeline end-to-end
+├── replicate_analysis.py   # N-replicate ensembles: outbreak probability and attack rate
 ├── portfolio.pdf           # One-page visual summary
 ├── requirements.txt
 └── README.md
@@ -143,6 +148,12 @@ This will:
 4. Print the region-wide attack rate (fraction of all fish across all farms
    ever infected).
 
+For the ensemble statistics reported above:
+
+```
+python replicate_analysis.py
+```
+
 Key arguments:
 
 | Argument            | Meaning                                        | Default |
@@ -156,11 +167,14 @@ Key arguments:
 | `--t-max`           | Maximum simulated time, days                   | `60.0`  |
 | `--farm-population` | Fish stocked per farm                          | `5000`  |
 
+Note: `main.py` stops at 60 days by default, so an outbreak may still be
+growing when it ends. Use `--t-max 1000` to see its final size.
+
 Try, for example:
 
 ```
-python main.py --beta0 0.35   # transmission below threshold: outbreak stays contained
-python main.py --beta0 0.55   # transmission above threshold: regional epidemic
+python main.py --beta0 0.35   # one illustrative run
+python main.py --beta0 0.55   # one illustrative run
 python main.py --n-farms 30 --extent-km 50   # larger, sparser region
 ```
 
@@ -176,8 +190,6 @@ python main.py --n-farms 30 --extent-km 50   # larger, sparser region
 - **Intervention modeling** — add a "biosecurity" action (e.g. culling or
   quarantining a farm once its infection count crosses a threshold) and
   measure how much it reduces the region-wide attack rate.
-- **Replicate ensembles** — run each parameter value many times and report
-  the distribution of attack rates rather than a single realisation.
 - **Calibrate against real case/outbreak data**, once available, to fit
   `beta0`, `gamma`, and `length_scale_km` instead of using illustrative
   defaults.
