@@ -75,6 +75,15 @@ def run_ensemble(betas, n_replicates, region_seed, gamma,
             f"at or below threshold: {n_below}/{n_replicates}; "
             f"still active at t_max: {still_active}/{n_replicates}")
         established = a > establishment_threshold_pct
+        k = int(established.sum()); p_hat = k / n_replicates; z = 1.96
+        den = 1 + z * z / n_replicates
+        ctr = (p_hat + z * z / (2 * n_replicates)) / den
+        hw = z * np.sqrt(p_hat * (1 - p_hat) / n_replicates
+                         + z * z / (4 * n_replicates ** 2)) / den
+        summaries.append(f"beta0={beta0:.2f}: P(major) = {100*p_hat:.1f}% "
+                         f"(Wilson 95% CI {100*(ctr-hw):.1f}-{100*(ctr+hw):.1f}); "
+                         f"runs between 1% and threshold: "
+                         f"{int(((a > 1) & (a <= establishment_threshold_pct)).sum())}")
         if established.any():
             e = a[established]
             print(f"{beta0:>6.2f} {established.mean():>9.2f} "

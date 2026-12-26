@@ -22,17 +22,22 @@ Holding the network, recovery rate (`gamma = 0.15`) and seeded farm
 (Farm_15, risk score 0.450) fixed, and changing only the base transmission
 coefficient:
 
-| `beta0` | P(major outbreak) | Median final attack rate (major outbreaks) | Range (major outbreaks) |
-|---------|-------------------|--------------------------------------------|-------------------------|
-| 0.35    | 46%               | 65.2%                                      | 64.6–66.0%              |
-| 0.55    | 66%               | 80.7%                                      | 80.3–81.1%              |
+| `beta0` | P(major outbreak) [95% CI] | Median final attack rate (major outbreaks) | Range (major outbreaks) |
+|---------|----------------------------|--------------------------------------------|-------------------------|
+| 0.35    | 50.1% [47.0–53.2]          | 65.2%                                      | 64.1–66.1%              |
+| 0.55    | 69.7% [66.8–72.5]          | 80.7%                                      | 80.2–81.2%              |
 
-100 runs per value (`replicate_analysis.py`), independent random seeds,
-`t_max = 1000` days, so that no run was still active at the end. A major
-outbreak is an attack rate above 10% (one farm holds 5.6% of all fish).
-Outcomes split between runs that stay at or below this threshold and large
-outbreaks. The environment and farm locations are synthetic and the
-parameters are illustrative, not calibrated against outbreak data.
+1,000 runs per value (`replicate_analysis.py --n-replicates 1000`),
+independent random seeds, `t_max = 1000` days, so that no run was still
+active at the end. Attack rate is the fraction of all fish (not farms) ever
+infected. A major outbreak is an attack rate above 10%; no run ended between
+1% and 10%, so the threshold separates two clearly distinct outcomes. The
+difference in outbreak probability is 19.6 percentage points (95% CI
+15.4–23.8). Intervals are Wilson (single proportions) and normal
+approximation (difference). Chance decides whether an outbreak takes hold;
+the final size is almost fixed by `beta0`. The environment and farm
+locations are synthetic and the parameters are illustrative, not calibrated
+against outbreak data.
 
 Default weights in the composite risk overlay: temperature 0.35,
 dissolved oxygen 0.25, pH 0.15, ammonia 0.15, farm density 0.10.
@@ -97,7 +102,7 @@ outbreak and its final size.
 ## Replicate ensembles
 
 Because the simulation is stochastic, a single realisation can mislead.
-`replicate_analysis.py` runs the outbreak N times (default 100) for each
+`replicate_analysis.py` runs the outbreak N times (default 100; 1,000 used for the table above) for each
 parameter value and reports the probability of a major outbreak, the median
 and range conditional on it, and the statistics for all runs.
 
