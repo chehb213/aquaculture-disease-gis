@@ -2,8 +2,10 @@
 aquaculture-disease-gis pipeline.
 
 Runs the exact event-driven (Gillespie) outbreak simulation N times per
-beta0 value with independent random seeds, and reports the median,
-interquartile range and full range of the region-wide attack rate.
+beta0 value with independent random seeds, and reports the probability of
+a major outbreak (Wilson 95% CI), the median and range of the final attack
+rate among major outbreaks, and the median, interquartile range and full
+range over all runs.
 
 Rationale: the process is stochastic, so a single realisation can mislead.
 Outbreaks seeded from a single index case sometimes fade out on their own
@@ -12,7 +14,7 @@ Reporting the distribution makes the threshold comparison between
 parameter values robust.
 
 Usage (from the repository root):
-    python replicate_analysis.py                     # defaults: beta0 0.35 & 0.55, N=100
+    python replicate_analysis.py                     # defaults: beta0 0.35 & 0.55, N=100, t_max=1000
     python replicate_analysis.py --betas 0.30 0.40 0.50 --n-replicates 200
 """
 import argparse

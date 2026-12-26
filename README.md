@@ -159,7 +159,7 @@ For the ensemble statistics reported above:
 python replicate_analysis.py
 ```
 
-Key arguments:
+Key arguments of `main.py` (defaults shown):
 
 | Argument            | Meaning                                        | Default |
 |---------------------|------------------------------------------------|---------|
@@ -171,6 +171,13 @@ Key arguments:
 | `--length-scale-km` | Distance decay scale for inter-farm transmission | `4.0` |
 | `--t-max`           | Maximum simulated time, days                   | `60.0`  |
 | `--farm-population` | Fish stocked per farm                          | `5000`  |
+
+`replicate_analysis.py` has its own options and defaults: `--betas 0.35 0.55`,
+`--n-replicates 100`, `--t-max 1000`, `--establishment-threshold 10` (attack
+rate, %, above which a run counts as a major outbreak), `--region-seed 42`
+(fixed, so the risk map is identical across runs), plus `--gamma`,
+`--length-scale-km` and `--farm-population`. It always uses the default
+region (60-cell grid, 30 km, 18 farms).
 
 Note: `main.py` stops at 60 days by default, so an outbreak may still be
 growing when it ends. Use `--t-max 1000` to see its final size.
